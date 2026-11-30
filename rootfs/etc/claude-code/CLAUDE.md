@@ -18,8 +18,8 @@ something is denied, report what you needed and why; don't look for a way around
 
 ## Rules
 
-- `$HOME` may be wiped when the task restarts. Anything that must survive goes to git,
-  S3 or Massdriver.
+- Unless `$HOME` is on a persistent volume, a task restart wipes it. Anything that must
+  survive goes to git, S3 or Massdriver.
 - Every deploy, proposal and plan you start carries a message a person can act on
   without opening anything else: what changes, why (by ID), what you expect, and how to
   undo it.

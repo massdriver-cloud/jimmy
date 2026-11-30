@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ECS Exec sessions start as root, without the task's environment. A login
+# shell as agent reads it back from /run/sandbox/env.
+set -euo pipefail
+
+if [ "$(id -u)" = 0 ]; then
+  exec su -l agent "$@"
+fi
+exec bash -l "$@"

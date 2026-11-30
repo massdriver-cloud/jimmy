@@ -34,10 +34,12 @@
 
 ---
 
-Every agent in the [Massdriver AWS catalog](https://github.com/massdriver-catalogs/aws) (`ecs-agent`, `dev-workspace`, `lab-box` and whatever comes next) needs the same toolchain: a coding agent, a signed-in `mass`, the MCP server, a way to install languages on demand, and enough network tools to debug the cloud it lives in. Jimmy is that toolchain, built once.
+Every agent in the [Massdriver AWS catalog](https://github.com/massdriver-catalogs/aws) (`ecs-agent`, `dev-workspace`, `lab-box` and whatever comes next) needs the same toolchain: a coding agent, a signed-in `mass`, the MCP server, a way to install languages on demand, and enough network tools to debug the cloud it lives in. Jimmy is that toolchain, built once, at `ghcr.io/massdriver-cloud/jimmy`, for amd64 and arm64.
+
+The same image is both. Left alone it stays up as a sandbox for a person to shell into; run `agent` and it works a goal on its own. Anything else builds on it:
 
 ```dockerfile
-FROM jimmy
+FROM ghcr.io/massdriver-cloud/jimmy:0.1
 COPY --chmod=0755 bot.sh /usr/local/bin/bot
 CMD ["/usr/local/bin/bot"]
 ```
@@ -52,6 +54,7 @@ CMD ["/usr/local/bin/bot"]
 | **Languages** | `node`/`npx`, `python3`, `uv`/`uvx`, and anything else through `mise` |
 | **Troubleshooting** | `curl`, `jq`, `dig`, `nc`, `ping`, `traceroute`, `ss`, `ip`, `tcpdump` (no root needed), `openssl` |
 | **Shell** | `bash`, `tmux`, `vim`, `nano`, `rg`, `fd`, `rsync`, `tree`, `ps`, `top` |
+| **Commands** | `agent`, a goal-driven Claude loop; `sandbox-shell`, a login shell from ECS Exec |
 | **Agent instructions** | `/etc/claude-code/CLAUDE.md`, loaded by Claude as org-wide memory and by OpenCode as an instruction file |
 
 Every binary is pinned and checked against its release's checksum. Auto-update is off for Claude Code and OpenCode, so a task runs the version it was built with.
@@ -59,15 +62,42 @@ Every binary is pinned and checked against its release's checksum. Auto-update i
 ## Run it
 
 ```sh
-docker build -t jimmy .
-
 docker run --rm -it \
   -e MASSDRIVER_API_KEY -e MASSDRIVER_ORGANIZATION_ID \
   -e ANTHROPIC_API_KEY \
-  jimmy bash -l
+  ghcr.io/massdriver-cloud/jimmy bash -l
 ```
 
 Inside, `claude mcp list` and `opencode mcp list` both show `massdriver` connected.
+
+### As a sandbox
+
+The default command keeps the task up. People get in through ECS Exec, which starts as root without the task's environment; `sandbox-shell` makes it a login shell as `agent` with everything set:
+
+```sh
+aws ecs execute-command --cluster $CLUSTER --task $TASK --container workspace \
+  --interactive --command sandbox-shell
+```
+
+### As an agent
+
+```sh
+docker run -d \
+  -e MASSDRIVER_API_KEY -e MASSDRIVER_ORGANIZATION_ID -e ANTHROPIC_API_KEY \
+  -e AGENT_NAME=jimmy -e AGENT_GOAL='Keep every dev deploy green.' \
+  ghcr.io/massdriver-cloud/jimmy agent
+```
+
+`agent` runs Claude on the goal, waits, and runs it again, until the task stops. Between runs it remembers in `~/NOTES.md`. In a sandbox, run it by hand to try a goal before giving it to an agent of its own.
+
+| Variable | |
+|---|---|
+| `AGENT_GOAL` | What to work on. **Required** |
+| `AGENT_NAME` | The agent's name, which should match its service account. Default `agent` |
+| `AGENT_MODEL`, `AGENT_EFFORT` | Default `claude-opus-5-5` at `medium` |
+| `AGENT_INTERVAL_SECONDS` | Wait between runs. Default `900` |
+| `AGENT_BUDGET_USD` | Most a run may spend. Default `2` |
+| `AGENT_MCP_CONFIG` | A Claude MCP config, as JSON, in place of the `massdriver` server alone |
 
 ## Configuration
 
@@ -86,7 +116,7 @@ Inside, `claude mcp list` and `opencode mcp list` both show `massdriver` connect
 ## How it starts
 
 ```
-tini ─▶ sandbox-init ─▶ your command (default: sleep infinity)
+tini ─▶ sandbox-init ─▶ your command (default: sleep infinity; agent for an agent)
 ```
 
 `tini` passes ECS's `SIGTERM` on and reaps zombies. `sandbox-init` then:
@@ -108,7 +138,10 @@ rootfs/
 │   ├── claude-code/CLAUDE.md      instructions every agent gets
 │   ├── opencode/opencode.json     MCP server and instructions for OpenCode
 │   └── profile.d/sandbox.sh       task environment and mise for login shells
-└── usr/local/bin/sandbox-init     entrypoint
+└── usr/local/bin/
+    ├── sandbox-init               entrypoint
+    ├── sandbox-shell              ECS Exec login shell
+    └── agent                      goal loop
 ```
 
 ## Upgrading a tool
@@ -119,6 +152,10 @@ Versions are `ARG`s at the top of the `Dockerfile`. Bump one, and for OpenCode a
 gh release view -R anomalyco/opencode --json tagName,assets \
   -q '.tagName, (.assets[] | select(.name | test("linux-(x64|arm64).tar.gz$")) | .name + " " + .digest)'
 ```
+
+## Releasing
+
+Every push to `main` publishes `main` and `sha-<commit>`. A tag `v1.2.3` publishes `1.2.3` and `1.2`. Pin a version, not `main`.
 
 ## Security
 
