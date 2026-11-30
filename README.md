@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/jimmy.svg" alt="Jimmy, the Massdriver warthog, in a fishbowl helmet with glowing terminal eyes" width="240">
+  <img src=".github/jimmy.svg" alt="Jimmy, the Massdriver cyborg warthog" width="260">
 </p>
 
 <h1 align="center">jimmy</h1>
