@@ -31,6 +31,7 @@ jq '.mcpServers.massdriver //= {type: "stdio", command: "mcp-server", args: []}
 gh_token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
 if [ -n "$gh_token" ]; then
   # Reads the token when git asks, so it's never written into ~/.gitconfig.
+  # shellcheck disable=SC2016 # git expands it when it runs the helper
   git config --global credential.https://github.com.helper \
     '!f() { echo username=x-access-token; echo "password=${GH_TOKEN:-$GITHUB_TOKEN}"; }; f'
 fi

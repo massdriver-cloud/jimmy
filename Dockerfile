@@ -122,7 +122,7 @@ ENV LANG=en_US.UTF-8 \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     MISE_YES=1
 
-USER agent
+USER 10001:10001
 WORKDIR /home/agent
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/sandbox-init"]

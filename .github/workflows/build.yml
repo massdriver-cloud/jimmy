@@ -1,0 +1,66 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    name: image (${{ matrix.arch }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          tags: jimmy:ci
+          load: true
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+      - name: Smoke test
+        run: |
+          docker run --rm \
+            -e MASSDRIVER_API_KEY=ci \
+            -e MASSDRIVER_ORGANIZATION_ID=ci \
+            -e SANDBOX_MISE_TOOLS=jq@1.7.1 \
+            jimmy:ci bash -lc '
+              set -e
+              test "$(id -u)" = 10001
+              for t in mass mcp-server claude opencode mise node uv gh tofu aws jq; do command -v "$t" >/dev/null; done
+              timeout 60 claude mcp list | grep -q "massdriver: mcp-server .*Connected"
+              timeout 90 opencode mcp list | grep -q "massdriver"
+              test -r /etc/claude-code/CLAUDE.md
+              test -s /run/sandbox/env
+            '
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
+      - run: shellcheck rootfs/usr/local/bin/sandbox-init rootfs/etc/profile.d/sandbox.sh

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
+  <title id="t">Jimmy, the Massdriver warthog, as an AI agent</title>
+  <defs>
+    <radialGradient id="space" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#4b2a8c"/>
+      <stop offset="0.55" stop-color="#24124f"/>
+      <stop offset="1" stop-color="#0d0722"/>
+    </radialGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3f7fc"/>
+      <stop offset="1" stop-color="#9fbbe0"/>
+    </linearGradient>
+    <radialGradient id="fur" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffc45a"/>
+      <stop offset="0.6" stop-color="#f29a2e"/>
+      <stop offset="1" stop-color="#c2641a"/>
+    </radialGradient>
+    <radialGradient id="snout" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffb08a"/>
+      <stop offset="1" stop-color="#e0704a"/>
+    </radialGradient>
+    <radialGradient id="glass" cx="35%" cy="25%" r="80%">
+      <stop offset="0" stop-color="#bff4ff" stop-opacity="0.35"/>
+      <stop offset="0.5" stop-color="#5fd3ff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#2a7bd6" stop-opacity="0.3"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#7ff6ff"/>
+      <stop offset="1" stop-color="#00b7e8"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd76a"/>
+      <stop offset="1" stop-color="#d9921c"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="round"><rect width="512" height="512" rx="96"/></clipPath>
+    <clipPath id="bowl"><circle cx="256" cy="226" r="152"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#space)"/>
+
+    <!-- stars -->
+    <g fill="#fff">
+      <circle cx="52" cy="70" r="2"/><circle cx="96" cy="150" r="1.4"/><circle cx="440" cy="60" r="2.4"/>
+      <circle cx="470" cy="160" r="1.4"/><circle cx="40" cy="260" r="1.6"/><circle cx="476" cy="290" r="2"/>
+      <circle cx="150" cy="40" r="1.2"/><circle cx="380" cy="28" r="1.4"/><circle cx="70" cy="360" r="1.2"/>
+      <circle cx="455" cy="380" r="1.2"/>
+    </g>
+    <g fill="#7ff6ff" filter="url(#glow)">
+      <path d="M418 118l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+      <path d="M80 206l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+    </g>
+    <circle cx="456" cy="452" r="40" fill="#ff6fb1" opacity="0.9"/>
+    <ellipse cx="456" cy="452" rx="66" ry="12" fill="none" stroke="#ffd76a" stroke-width="5" transform="rotate(-18 456 452)"/>
+
+    <!-- suit -->
+    <path d="M70 512c6-96 70-150 186-150s180 54 186 150z" fill="url(#suit)" stroke="#14213d" stroke-width="6"/>
+    <path d="M150 512c4-50 20-90 46-112M362 512c-4-50-20-90-46-112" fill="none" stroke="#6f8fbf" stroke-width="5" stroke-linecap="round"/>
+    <!-- circuit traces -->
+    <g fill="none" stroke="#00b7e8" stroke-width="4" stroke-linecap="round" filter="url(#glow)">
+      <path d="M108 470h40l18-18h22"/>
+      <path d="M404 470h-40l-18-18h-22"/>
+    </g>
+    <g fill="#7ff6ff"><circle cx="188" cy="452" r="5"/><circle cx="324" cy="452" r="5"/></g>
+
+    <!-- chest patch: Massdriver hexagon with a prompt -->
+    <path d="M256 412l46 26v52l-46 26-46-26v-52z" fill="url(#gold)" stroke="#14213d" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M256 426l34 19v38l-34 19-34-19v-38z" fill="#14213d"/>
+    <text x="256" y="474" font-family="ui-monospace, Menlo, monospace" font-size="30" font-weight="700" fill="#7ff6ff" text-anchor="middle" filter="url(#glow)">&gt;_</text>
+
+    <!-- collar ring -->
+    <ellipse cx="256" cy="366" rx="128" ry="26" fill="#c8d6ea" stroke="#14213d" stroke-width="6"/>
+    <ellipse cx="256" cy="360" rx="112" ry="16" fill="#6f8fbf"/>
+
+    <!-- antenna -->
+    <path d="M330 92l26-46" stroke="#14213d" stroke-width="7" stroke-linecap="round"/>
+    <path d="M330 92l26-46" stroke="#c8d6ea" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="358" cy="42" r="10" fill="#7ff6ff" filter="url(#glow)"/>
+
+    <!-- head inside the bowl -->
+    <g clip-path="url(#bowl)">
+      <rect x="100" y="70" width="312" height="320" fill="#120a2b" opacity="0.55"/>
+
+      <g transform="translate(256 240) scale(0.82) translate(-256 -214)">
+      <!-- ears -->
+      <path d="M150 150c-28-54-20-92-4-104 30 16 58 46 74 82z" fill="url(#fur)" stroke="#14213d" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M160 136c-14-34-12-58-4-68 18 12 34 32 44 56z" fill="#f08aa0"/>
+      <path d="M362 150c28-54 20-92 4-104-30 16-58 46-74 82z" fill="url(#fur)" stroke="#14213d" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M352 136c14-34 12-58 4-68-18 12-34 32-44 56z" fill="#f08aa0"/>
+
+      <!-- mane -->
+      <path d="M214 104l10-30 14 26 12-34 12 34 14-26 10 30z" fill="#7a3d12" stroke="#14213d" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- head -->
+      <path d="M150 196c0-62 46-100 106-100s106 38 106 100c0 46-10 80-28 108-18 30-46 48-78 48s-60-18-78-48c-18-28-28-62-28-108z" fill="url(#fur)" stroke="#14213d" stroke-width="6"/>
+      <!-- cheek warts -->
+      <ellipse cx="168" cy="262" rx="14" ry="10" fill="#d8781f" stroke="#14213d" stroke-width="4"/>
+      <ellipse cx="344" cy="262" rx="14" ry="10" fill="#d8781f" stroke="#14213d" stroke-width="4"/>
+
+      <!-- brow -->
+      <path d="M176 186c26-20 54-18 70 6M336 186c-26-20-54-18-70 6" fill="none" stroke="#14213d" stroke-width="10" stroke-linecap="round"/>
+      <path d="M186 172c18-6 34-4 46 4M326 172c-18-6-34-4-46 4" fill="none" stroke="#a9541a" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- eyes: lit like a terminal -->
+      <g filter="url(#glow)">
+        <ellipse cx="214" cy="210" rx="19" ry="14" fill="url(#eye)" stroke="#14213d" stroke-width="5"/>
+        <ellipse cx="298" cy="210" rx="19" ry="14" fill="url(#eye)" stroke="#14213d" stroke-width="5"/>
+      </g>
+      <rect x="208" y="203" width="12" height="14" rx="2" fill="#0d0722"/>
+      <rect x="292" y="203" width="12" height="14" rx="2" fill="#0d0722"/>
+
+      <!-- snout -->
+      <ellipse cx="256" cy="280" rx="64" ry="44" fill="url(#snout)" stroke="#14213d" stroke-width="6"/>
+      <ellipse cx="232" cy="280" rx="11" ry="15" fill="#5a1f14" transform="rotate(-12 232 280)"/>
+      <ellipse cx="280" cy="280" rx="11" ry="15" fill="#5a1f14" transform="rotate(12 280 280)"/>
+      <ellipse cx="240" cy="262" rx="20" ry="7" fill="#fff" opacity="0.35"/>
+
+      <!-- tusks -->
+      <path d="M206 302c-38 0-64-32-60-96 10 34 30 58 62 70z" fill="#fffaf0" stroke="#14213d" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M306 302c38 0 64-32 60-96-10 34-30 58-62 70z" fill="#fffaf0" stroke="#14213d" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- grumpy mouth -->
+      <path d="M226 336c20-10 40-10 60 0" fill="none" stroke="#14213d" stroke-width="6" stroke-linecap="round"/>
+      </g>
+
+      <!-- HUD on the glass -->
+      <g fill="none" stroke="#7ff6ff" stroke-width="2.5" opacity="0.75">
+        <path d="M126 150v-26h26M386 150v-26h-26M126 300v26h26M386 300v26h-26"/>
+        <circle cx="290" cy="237" r="22" stroke-dasharray="5 5"/>
+      </g>
+    </g>
+
+    <!-- fishbowl helmet -->
+    <circle cx="256" cy="226" r="152" fill="url(#glass)" stroke="#14213d" stroke-width="8"/>
+    <circle cx="256" cy="226" r="146" fill="none" stroke="#bff4ff" stroke-width="2" opacity="0.6"/>
+    <path d="M160 140c22-38 64-62 108-62" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+    <path d="M150 170c2-6 5-12 8-17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+    <path d="M372 292c-10 22-28 40-50 52" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+  </g>
+</svg>
