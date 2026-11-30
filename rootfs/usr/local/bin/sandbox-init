@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+env_file=/run/sandbox/env
+
+log() { printf '%s sandbox: %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+
+# ECS Exec shells start without the task's environment, so the login profile
+# reads it from here. /run is never on a volume, so secrets die with the task.
+if [ -w "${env_file%/*}" ]; then
+  umask 077
+  : >"$env_file"
+  for name in $(compgen -e | grep -E '^(MASSDRIVER_|ANTHROPIC_|CLAUDE_CODE_|OPENAI_|OPENCODE_|GH_TOKEN$|GITHUB_TOKEN$|SANDBOX_|AWS_)'); do
+    printf 'export %s=%q\n' "$name" "${!name}" >>"$env_file"
+  done
+  umask 022
+fi
+
+mkdir -p "$HOME/.local/bin"
+
+# Merge rather than overwrite: a persistent home may hold the user's own servers.
+claude_json="$HOME/.claude.json"
+[ -s "$claude_json" ] || echo '{}' >"$claude_json"
+tmp=$(mktemp)
+jq '.mcpServers.massdriver //= {type: "stdio", command: "mcp-server", args: []}
+   | .hasCompletedOnboarding = true' \
+  "$claude_json" >"$tmp" && mv "$tmp" "$claude_json"
+
+[ -z "${SANDBOX_GIT_NAME:-}" ] || git config --global user.name "$SANDBOX_GIT_NAME"
+[ -z "${SANDBOX_GIT_EMAIL:-}" ] || git config --global user.email "$SANDBOX_GIT_EMAIL"
+gh_token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
+if [ -n "$gh_token" ]; then
+  # Reads the token when git asks, so it's never written into ~/.gitconfig.
+  git config --global credential.https://github.com.helper \
+    '!f() { echo username=x-access-token; echo "password=${GH_TOKEN:-$GITHUB_TOKEN}"; }; f'
+fi
+
+if [ -n "${SANDBOX_MISE_TOOLS:-}" ]; then
+  log "installing $SANDBOX_MISE_TOOLS"
+  # shellcheck disable=SC2086 # one tool per word
+  mise use --global $SANDBOX_MISE_TOOLS || log "mise couldn't install every tool; carrying on without them"
+fi
+
+if [ -n "${SANDBOX_REPO:-}" ] && [ ! -d "$HOME/work/.git" ]; then
+  log "cloning $SANDBOX_REPO"
+  git clone --depth 50 ${SANDBOX_REPO_REF:+--branch "$SANDBOX_REPO_REF"} "$SANDBOX_REPO" "$HOME/work" \
+    || log "couldn't clone $SANDBOX_REPO"
+fi
+if [ -f "$HOME/work/mise.toml" ] || [ -f "$HOME/work/.tool-versions" ] || [ -f "$HOME/work/.mise.toml" ]; then
+  (cd "$HOME/work" && mise trust --yes . && mise install) || log "mise couldn't install the repo's tools"
+fi
+
+exec "$@"

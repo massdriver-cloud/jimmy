@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "share": "disabled",
+  "instructions": ["/etc/claude-code/CLAUDE.md"],
+  "mcp": {
+    "massdriver": {
+      "type": "local",
+      "command": ["mcp-server"],
+      "enabled": true
+    }
+  }
+}
