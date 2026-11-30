@@ -1,9 +1,9 @@
 <p align="center">
-  <img src=".github/banner.png" alt="Jimmy's Massdriver Service: don't forget the M">
+  <img src=".github/banner.webp" alt="Jimmy's Massdriver Service: don't forget the M">
 </p>
 
 <p align="center">
-  <img src=".github/jimmy.png" alt="Jimmy, the Massdriver cyborg warthog" width="180">
+  <img src=".github/jimmy.webp" alt="Jimmy, the Massdriver cyborg warthog" width="180">
 </p>
 
 <h1 align="center">jimmy</h1>
