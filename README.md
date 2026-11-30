@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/banner.png" alt="Jimmy's Massdriver Server: don't forget the M">
+  <img src=".github/banner.png" alt="Jimmy's Massdriver Service: don't forget the M">
 </p>
 
 <p align="center">
