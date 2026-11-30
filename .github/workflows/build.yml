@@ -3,6 +3,7 @@ name: build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -12,6 +13,10 @@ permissions:
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  PUBLISH: ${{ github.event_name != 'pull_request' }}
 
 jobs:
   image:
@@ -25,6 +30,9 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     name: image (${{ matrix.arch }})
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -48,12 +56,92 @@ jobs:
             jimmy:ci bash -lc '
               set -e
               test "$(id -u)" = 10001
-              for t in mass mcp-server claude opencode mise node uv gh tofu aws jq; do command -v "$t" >/dev/null; done
+              for t in mass mcp-server claude opencode mise node uv gh tofu aws jq agent sandbox-shell; do command -v "$t" >/dev/null; done
               timeout 60 claude mcp list | grep -q "massdriver: mcp-server .*Connected"
               timeout 90 opencode mcp list | grep -q "massdriver"
               test -r /etc/claude-code/CLAUDE.md
               test -s /run/sandbox/env
             '
+          # The agent loop refuses to start without a goal and a model credential.
+          ! docker run --rm -e MASSDRIVER_API_KEY=ci -e AGENT_GOAL=ci jimmy:ci agent
+          # ECS Exec lands as root; sandbox-shell hands over to agent with the task's environment.
+          cid=$(docker run -d -e MASSDRIVER_API_KEY=ci-key -e MASSDRIVER_ORGANIZATION_ID=ci jimmy:ci)
+          sleep 3
+          test "$(docker exec -u 0 "$cid" sandbox-shell -c 'id -u; echo $MASSDRIVER_API_KEY' | tr '\n' ' ')" = "10001 ci-key "
+          docker rm -f "$cid"
+
+      - uses: docker/login-action@v3
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push by digest
+        id: push
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.arch }}
+
+      - name: Save digest
+        if: env.PUBLISH == 'true'
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+
+      - uses: actions/upload-artifact@v4
+        if: env.PUBLISH == 'true'
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  publish:
+    needs: image
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: /tmp/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=branch
+            type=sha,format=short
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag both architectures under one image
+        working-directory: /tmp/digests
+        run: |
+          # shellcheck disable=SC2046 # one -t per tag, one source per digest
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<<"$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$DOCKER_METADATA_OUTPUT_VERSION"
 
   lint:
     runs-on: ubuntu-24.04
@@ -63,4 +151,4 @@ jobs:
         with:
           dockerfile: Dockerfile
           failure-threshold: error
-      - run: shellcheck rootfs/usr/local/bin/sandbox-init rootfs/etc/profile.d/sandbox.sh
+      - run: shellcheck rootfs/usr/local/bin/* rootfs/etc/profile.d/sandbox.sh

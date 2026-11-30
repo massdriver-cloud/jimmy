@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+: "${AGENT_GOAL:?AGENT_GOAL is not set}"
+: "${MASSDRIVER_API_KEY:?MASSDRIVER_API_KEY is not set}"
+if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ "${CLAUDE_CODE_USE_BEDROCK:-}" != 1 ]; then
+  echo "agent: set ANTHROPIC_API_KEY, or CLAUDE_CODE_USE_BEDROCK=1" >&2
+  exit 1
+fi
+
+name=${AGENT_NAME:-agent}
+model=${AGENT_MODEL:-claude-opus-5-5}
+effort=${AGENT_EFFORT:-medium}
+interval=${AGENT_INTERVAL_SECONDS:-900}
+budget=${AGENT_BUDGET_USD:-2}
+notes="$HOME/NOTES.md"
+mcp_config="$HOME/mcp.json"
+
+log() { printf '%s agent: %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+
+# ECS sends SIGTERM to stop the task. Pass it on so a run in progress ends
+# cleanly instead of being killed after the stop timeout.
+child=
+trap '[ -n "$child" ] && kill -TERM "$child" 2>/dev/null; wait; exit 0' TERM INT
+
+if [ -n "${AGENT_MCP_CONFIG:-}" ]; then
+  printf '%s' "$AGENT_MCP_CONFIG" >"$mcp_config"
+else
+  echo '{"mcpServers": {"massdriver": {"type": "stdio", "command": "mcp-server"}}}' >"$mcp_config"
+fi
+touch "$notes"
+
+# /etc/claude-code/CLAUDE.md already covers the tools and the rules; this is
+# only what's particular to working a goal in runs.
+system=$(cat <<PROMPT
+You are $name, an agent that works on one goal in a Massdriver organization, around the clock, in runs.
+You act as the Massdriver service account "$name".
+
+$notes is your memory between runs. Read it first. Before you finish, rewrite it: what you checked, what you
+changed and why, what is still open, and what to look at first next run. Keep it short. A restart of the task
+empties it.
+
+People approve your proposals from their message alone, so cite by ID the failed deployment, alarm or drift
+that led you there.
+
+Finish the run when there's nothing more to do on the goal right now. The next run starts on its own.
+PROMPT
+)
+
+run=0
+while :; do
+  run=$((run + 1))
+  log "run $run with $model at $effort effort, up to \$$budget"
+  claude --print "Goal:
+$AGENT_GOAL
+
+This is run $run. It is $(date -u +%FT%TZ)." \
+    --append-system-prompt "$system" \
+    --model "$model" \
+    --effort "$effort" \
+    --max-budget-usd "$budget" \
+    --mcp-config "$mcp_config" \
+    --strict-mcp-config \
+    --dangerously-skip-permissions \
+    --output-format stream-json \
+    --verbose &
+  child=$!
+  wait "$child"
+  status=$?
+  child=
+  [ "$status" -eq 0 ] || log "run $run ended with status $status"
+
+  log "next run in ${interval}s"
+  sleep "$interval" &
+  child=$!
+  wait "$child"
+  child=
+done
